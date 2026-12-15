@@ -1,0 +1,9 @@
+{
+  "name": "general-aeronautics-inventory",
+  "private": true,
+  "scripts": {
+    "test": "npm --prefix backend test",
+    "test:concurrency": "npm --prefix backend run test:concurrency",
+    "build:frontend": "npm --prefix frontend run build"
+  }
+}

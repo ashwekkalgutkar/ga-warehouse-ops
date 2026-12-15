@@ -1,0 +1,218 @@
+openapi: 3.0.3
+info:
+  title: General Aeronautics Inventory API
+  version: 1.0.0
+servers:
+  - url: http://localhost:4000/api/v1
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, details]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: { type: array, items: { type: object } }
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      security: []
+      responses:
+        "200":
+          description: Database is healthy
+  /auth/register:
+    post:
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+      responses:
+        "201": { description: Registered employee }
+  /auth/login:
+    post:
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        "200": { description: JWT issued }
+  /auth/me:
+    get:
+      responses:
+        "200": { description: Current user }
+  /categories:
+    get:
+      responses:
+        "200": { description: Categories }
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        "201": { description: Category created }
+  /products:
+    get:
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1 } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: categoryId, schema: { type: integer } }
+        - { in: query, name: sort, schema: { type: string } }
+        - { in: query, name: lowStock, schema: { type: boolean } }
+      responses:
+        "200": { description: Paginated product list }
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sku, name, categoryId, pricePaise, stock, reorderLevel]
+              properties:
+                sku: { type: string }
+                name: { type: string }
+                description: { type: string }
+                categoryId: { type: integer }
+                pricePaise: { type: integer, minimum: 0 }
+                stock: { type: integer, minimum: 0 }
+                reorderLevel: { type: integer, minimum: 0 }
+      responses:
+        "201": { description: Product created }
+  /products/{id}:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: integer } }
+    get:
+      responses:
+        "200": { description: Product }
+    put:
+      responses:
+        "200": { description: Product updated }
+    delete:
+      responses:
+        "204": { description: Product soft deleted }
+  /products/{id}/stock-adjustments:
+    post:
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [delta]
+              properties:
+                delta: { type: integer }
+      responses:
+        "200": { description: Stock adjustment recorded }
+  /orders:
+    get:
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1 } }
+        - { in: query, name: limit, schema: { type: integer, maximum: 100 } }
+        - { in: query, name: status, schema: { type: string, enum: [PENDING, PROCESSING, COMPLETED, CANCELLED] } }
+      responses:
+        "200": { description: Paginated orders }
+    post:
+      parameters:
+        - { in: header, name: Idempotency-Key, required: false, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customerName, items]
+              properties:
+                customerName: { type: string }
+                customerPhone: { type: string, nullable: true }
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [productId, quantity]
+                    properties:
+                      productId: { type: integer }
+                      quantity: { type: integer, minimum: 1 }
+      responses:
+        "201": { description: Order created }
+        "409":
+          description: Insufficient stock or replay conflict
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /orders/{id}:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: integer } }
+    get:
+      responses:
+        "200": { description: Order details }
+  /orders/{id}/cancel:
+    post:
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer } }
+      responses:
+        "200": { description: Order cancelled and stock restored }
+  /orders/{id}/status:
+    patch:
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [PROCESSING, COMPLETED] }
+      responses:
+        "200": { description: Order status advanced }
+  /dashboard/summary:
+    get:
+      responses:
+        "200": { description: Warehouse summary aggregates }
+  /notifications:
+    get:
+      responses:
+        "200": { description: Low-stock notifications }
+  /notifications/{id}/read:
+    patch:
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer } }
+      responses:
+        "200": { description: Notification marked read }

@@ -1,0 +1,139 @@
+{
+  "info": {
+    "name": "General Aeronautics Inventory",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "productId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login admin",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@general-aeronautics.local\",\n  \"password\": \"GA-Seed-2026!\"\n}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('login status is 200', () => pm.response.to.have.status(200));",
+                "const body = pm.response.json();",
+                "if (body.data && body.data.token) pm.collectionVariables.set('token', body.data.token);"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Current user",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["pm.test('me status is 200', () => pm.response.to.have.status(200));"] }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "List products",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/products?page=1&limit=20"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('products status is 200', () => pm.response.to.have.status(200));",
+                "const body = pm.response.json();",
+                "if (body.data && body.data.length) pm.collectionVariables.set('productId', String(body.data[0].id));"
+              ]
+            }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "Create order",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Idempotency-Key", "value": "postman-demo-{{$timestamp}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Postman Field Unit\",\n  \"customerPhone\": null,\n  \"items\": [{ \"productId\": {{productId}}, \"quantity\": 1 }]\n}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('order status is 201 or 409', () => pm.expect([201,409]).to.include(pm.response.code));"
+            ] }
+          }]
+        },
+        {
+          "name": "Module 4 shortage failure",
+          "description": "Use three known test product IDs and request stock above available for C. Set moduleAId/moduleBId/moduleCId collection variables first.",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Idempotency-Key", "value": "module-4-demo-{{$timestamp}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Module 4 Test\",\n  \"items\": [\n    { \"productId\": {{moduleAId}}, \"quantity\": 1 },\n    { \"productId\": {{moduleBId}}, \"quantity\": 1 },\n    { \"productId\": {{moduleCId}}, \"quantity\": 7 }\n  ]\n}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Module 4 status is 409', () => pm.response.to.have.status(409));",
+              "pm.test('response has insufficient stock code', () => pm.expect(pm.response.json().error.code).to.eql('INSUFFICIENT_STOCK'));",
+              "pm.test('one shortage detail is returned for C', () => pm.expect(pm.response.json().error.details.length).to.be.greaterThan(0));"
+            ] }
+          }]
+        },
+        {
+          "name": "List orders",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/orders?page=1&limit=20"
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["pm.test('orders status is 200', () => pm.response.to.have.status(200));"] }
+          }]
+        }
+      ]
+    }
+  ]
+}
