@@ -26,7 +26,7 @@ export default function Orders() {
       {isLoading ? <div className="loading">Retrieving manifests…</div> : error ? <div className="error-line">{error.message}</div> :
         data?.data?.length ? data.data.map((order) => (
           <article className="order-card" key={order.id}>
-            <div className="order-id"><span>{order.order_number}</span><small>{order.customer_name}</small></div>
+            <div className="order-id"><span>{order.orderNumber}</span><small>{order.customerName}</small></div>
             <div className={`tracker ${order.status.toLowerCase()}`}>
               {["PENDING","PROCESSING","COMPLETED"].map((step, index) => <React.Fragment key={step}>
                 {index > 0 && <i />}
@@ -35,7 +35,7 @@ export default function Orders() {
               {order.status === "CANCELLED" && <b>CANCELLED</b>}
             </div>
             <div className="order-actions">
-              <strong>₹{(order.total_paise / 100).toFixed(2)}</strong>
+              <strong>₹{(order.totalPaise / 100).toFixed(2)}</strong>
               {(order.status === "PENDING" || order.status === "PROCESSING") && <button onClick={() => cancel.mutate(order.id)}>Cancel</button>}
               {admin && order.status === "PENDING" && <button onClick={() => advance.mutate({ id: order.id, status: "PROCESSING" })}>Start</button>}
               {admin && order.status === "PROCESSING" && <button onClick={() => advance.mutate({ id: order.id, status: "COMPLETED" })}>Complete</button>}

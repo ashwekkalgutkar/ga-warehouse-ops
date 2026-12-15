@@ -32,10 +32,10 @@ export default function Products() {
       {isLoading ? <div className="loading">Counting parts…</div> : error ? <div className="error-line">{error.message}</div> :
         <table className="data-table"><thead><tr><th>SKU</th><th>Product</th><th>Category</th><th>Stock</th><th>Reorder</th><th>Price</th></tr></thead>
           <tbody>{data?.data?.map((product) => (
-            <tr key={product.id} className={product.stock <= product.reorder_level ? "low-row" : ""}>
-              <td>{product.sku}</td><td><b>{product.name}</b></td><td>{product.category_name}</td>
-              <td><div className="gauge" title={`${product.stock} in stock`}><i style={{ width: `${Math.min(100, (product.stock / Math.max(product.reorder_level, 1)) * 50)}%` }} /></div><b>{product.stock}</b></td>
-              <td>{product.reorder_level}</td><td>₹{(product.price_paise / 100).toFixed(2)}</td>
+            <tr key={product.id} className={product.stock <= product.reorderLevel ? "low-row" : ""}>
+              <td>{product.sku}</td><td><b>{product.name}</b></td><td>{product.categoryName}</td>
+              <td><div className="gauge" title={`${product.stock} in stock`}><i style={{ width: `${Math.min(100, (product.stock / Math.max(product.reorderLevel, 1)) * 50)}%` }} /></div><b>{product.stock}</b></td>
+              <td>{product.reorderLevel}</td><td>₹{(product.pricePaise / 100).toFixed(2)}</td>
             </tr>
           ))}</tbody>
         </table>}

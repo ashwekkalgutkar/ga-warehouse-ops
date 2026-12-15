@@ -26,12 +26,12 @@ function Shell({ children }) {
 
   useEffect(() => {
     const onKey = (event) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLower === "k") {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setPaletteOpen((open) => !open);
       }
       if (event.key === "/" && document.activeElement?.tagName !== "INPUT") {
-        event.preventEvent?.();
+        event.preventDefault();
         document.getElementById("global-search")?.focus();
       }
     };
@@ -49,7 +49,7 @@ function Shell({ children }) {
     ["Products", "/products"],
     ["Create order", "/orders/new"],
     ["Orders", "/orders"],
-  ].filter(([label]) => label.toLowerCase().includes(query.toLower)), [query]);
+  ].filter(([label]) => label.toLowerCase().includes(query.toLowerCase())), [query]);
 
   return (
     <div className="app-shell">
@@ -68,7 +68,7 @@ function Shell({ children }) {
         <header className="topbar">
           <div className="context"><b>GA / FLIGHT OPS</b><span>{user?.role || "EMPLOYEE"}</span></div>
           <input id="global-search" className="global-search" placeholder="Search /" value={query}
-            onChange={(event) => setQuery(event.target.value)} />
+            onFocus={() => setPaletteOpen(true)} onChange={(event) => setQuery(event.target.value)} />
           <button className="icon-button" aria-label="Notifications" title="Notifications">◉</button>
           <button className="user-chip" onClick={logout}>{user?.name || "Operator"} · Exit</button>
         </header>

@@ -24,7 +24,7 @@ export default function CreateOrder() {
   };
   const total = useMemo(() => lines.reduce((sum, line) => {
     const product = options.find((item) => item.id === line.productId);
-    return sum + (product?.price_paise || 0) * Number(line.quantity || 0);
+    return sum + (product?.pricePaise || 0) * Number(line.quantity || 0);
   }, 0), [lines, options]);
 
   const submit = async (event) => {
@@ -39,7 +39,7 @@ export default function CreateOrder() {
           items: lines.filter((line) => line.productId).map((line) => ({ productId: line.productId, quantity: Number(line.quantity) })),
         }),
       });
-      setSuccess(`Order ${result.data.order_number} registered.`);
+      setSuccess(`Order ${result.data.orderNumber} registered.`);
       setLines([{ productId: "", sku: "", quantity: 1 }]);
     } catch (err) {
       setError(err.message);
@@ -68,7 +68,7 @@ export default function CreateOrder() {
               <div><small>SKU</small><b>{line.sku || "Select via entry"}</b></div>
               <label>Quantity<input type="number" min="1" value={line.quantity}
                 onChange={(event) => setLines((current) => current.map((item, i) => i === index ? { ...item, quantity: event.target.value } : item))} /></label>
-              {product && <div className="availability"><small>{product.stock} available</small><b>₹{(product.price_paise / 100).toFixed(2)}</b></div>}
+              {product && <div className="availability"><small>{product.stock} available</small><b>₹{(product.pricePaise / 100).toFixed(2)}</b></div>}
               {shortage && <p className="shortage">requested {shortage.requested}, only {shortage.available} available</p>}
               <button type="button" aria-label="Remove line" onClick={() => setLines((current) => current.filter((_, i) => i !== index))}>×</button>
             </div>;
